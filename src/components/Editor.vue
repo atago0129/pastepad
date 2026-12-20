@@ -87,6 +87,7 @@ function scroll() {
 let mergeCommit = false
 let commitTimer: number
 function input() {
+  cancelKeyboardFit()
   if (composing.value) return
   const el = field.value!
   resetColumn()
@@ -97,6 +98,7 @@ function composition(active: boolean) {
   composing.value = active
   emit('composing', active)
   if (active) {
+    cancelKeyboardFit()
     mergeCommit = false
     return
   }
@@ -151,7 +153,39 @@ function dismiss() {
   field.value?.blur()
   nextTick(sync)
 }
+
+// A keyboard opening can span several viewport resizes. Only the first
+// transition after focus may scroll the editor, and user interaction wins.
+let opening: { height: number; width: number; expires: number } | undefined
+let fitTimer: number
+function cancelKeyboardFit() {
+  opening = undefined
+  window.clearTimeout(fitTimer)
+}
+function startTyping() {
+  focused.value = true
+  emit('typing')
+  opening = {
+    height: window.visualViewport?.height ?? window.innerHeight,
+    width: window.innerWidth,
+    // Focus alone (e.g. with a hardware keyboard) must not arm later resizes.
+    expires: performance.now() + 1000,
+  }
+}
+function scheduleKeyboardFit() {
+  if (!opening) return
+  if (window.innerWidth !== opening.width || performance.now() > opening.expires) {
+    cancelKeyboardFit()
+    return
+  }
+  window.clearTimeout(fitTimer)
+  // Ignore small changes such as Safari's toolbar expanding.
+  const height = window.visualViewport?.height ?? window.innerHeight
+  if (opening.height - height < 80) return
+  fitTimer = window.setTimeout(fitKeyboardLine, 120)
+}
 function fitKeyboardLine() {
+  cancelKeyboardFit()
   const el = field.value
   if (!el || document.activeElement !== el || composing.value || el.value !== props.note.text) return
   // A tap can move the native caret before selectionchange reaches Vue.
@@ -169,7 +203,6 @@ function showKeyboard() {
   // Keep focus inside the user's tap handler so iOS can open its keyboard.
   field.value?.focus({ preventScroll: true })
   sync()
-  nextTick(fitKeyboardLine)
 }
 defineExpose({ dismiss, showKeyboard, vertical, resetColumn, reveal, sync })
 watch(() => [props.note, props.note.text, props.note.anchor, props.note.focus], sync, { flush: 'post' })
@@ -178,20 +211,18 @@ watch(() => [props.settings.size, props.settings.mono], () => size.value++, { fl
 let observer: ResizeObserver
 onMounted(() => {
   sync()
-  let previousHeight = field.value!.clientHeight
   observer = new ResizeObserver(() => {
-    const height = field.value!.clientHeight
     size.value++
     resetColumn()
     if (props.keys) reveal()
-    else if (height < previousHeight) fitKeyboardLine()
-    previousHeight = height
+    else scheduleKeyboardFit()
   })
   observer.observe(field.value!)
   document.addEventListener('selectionchange', readSelection)
   window.addEventListener('pageshow', sync)
 })
 onUnmounted(() => {
+  cancelKeyboardFit()
   observer.disconnect()
   document.removeEventListener('selectionchange', readSelection)
   window.removeEventListener('pageshow', sync)
@@ -205,7 +236,8 @@ onUnmounted(() => {
     <div class="measure paper" aria-hidden="true"><div ref="mirror" /></div>
     <textarea ref="field" class="paper" aria-label="メモ本文" placeholder="ここに入力"
       autocapitalize="off" autocorrect="off" autocomplete="off" :spellcheck="false"
-      @focus="focused = true; emit('typing')" @blur="focused = false"
+      @focus="startTyping" @blur="focused = false; cancelKeyboardFit()"
+      @touchmove.passive="cancelKeyboardFit" @wheel.passive="cancelKeyboardFit"
       @compositionstart="composition(true)" @compositionend="composition(false)"
       @input="input" @beforeinput="beforeInput" @keydown="key" @scroll="scroll"
       @select="readSelection" @selectionchange="readSelection" @keyup="readSelection" @click="readSelection" />

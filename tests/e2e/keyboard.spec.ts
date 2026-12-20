@@ -42,11 +42,37 @@ test('本文タップ後、キーボードが段階的に開いてもカーソ�
   const before = await selection(page)
   for (const height of [220, 340]) {
     await keyboardHeight(page, height)
-    await expect.poll(() => bottomGap(page, row)).toBeCloseTo(0, 0)
     expect(await selection(page)).toEqual(before)
   }
+  await expect.poll(() => bottomGap(page, row)).toBeCloseTo(0, 0)
   await expect(field).toBeFocused()
   await page.screenshot({ path: info.outputPath('keyboard.png') })
+})
+
+test('入力中に上を読み返してもカーソルへ戻らず、再度開いたときだけ位置を合わせる', async ({ page }) => {
+  const field = editor(page)
+  await field.fill('x\n'.repeat(19) + 'x')
+  await tap(page, 'キーボードを閉じる')
+  await tap(page, '標準キーボードを表示')
+  await keyboardHeight(page, 300)
+  await expect.poll(() => bottomGap(page, 20)).toBeCloseTo(0, 0)
+  await page.keyboard.insertText('あ')
+  const before = await selection(page)
+  await field.evaluate(el => { el.scrollTop = 40 })
+  // Changes to the suggestion bar or browser chrome are not new keyboard openings.
+  await keyboardHeight(page, 340)
+  await keyboardHeight(page, 310)
+  await keyboardHeight(page, 350)
+  await expect(page.locator('.stats')).toContainText('保存済み')
+  expect(await scrollTop(page)).toBe(40)
+  expect(await selection(page)).toEqual(before)
+
+  await tap(page, 'キーボードを閉じる')
+  await keyboardHeight(page, 0)
+  await tap(page, '標準キーボードを表示')
+  await keyboardHeight(page, 320)
+  await expect.poll(() => bottomGap(page, 20)).toBeCloseTo(0, 0)
+  expect(await selection(page)).toEqual(before)
 })
 
 test('ボタンで標準入力に戻ると折り返した行の移動端が最下部に収まり、選択方向を保つ', async ({ page }) => {
@@ -77,6 +103,22 @@ test('ボタンで標準入力に戻ると折り返した行の移動端が最�
   await page.setViewportSize({ width: 390, height: 480 })
   await expect.poll(() => bottomGap(page, row)).toBeCloseTo(0, 0)
   expect(await selection(page)).toEqual(before)
+})
+
+test('キーボードが開く途中でスワイプしたら保留中の位置調整も取り消す', async ({ page }) => {
+  const field = editor(page)
+  await field.fill('x\n'.repeat(49) + 'x')
+  await tap(page, 'キーボードを閉じる')
+  await tap(page, '標準キーボードを表示')
+  await keyboardHeight(page, 220)
+  await field.evaluate(el => {
+    el.dispatchEvent(new Event('touchmove'))
+    el.scrollTop = 100
+  })
+  await keyboardHeight(page, 340)
+  await expect(page.locator('.stats')).toContainText('保存済み')
+  expect(await scrollTop(page)).toBe(100)
+  await expect(field).toBeFocused()
 })
 
 test('カーソル行がすでに見える場合は開閉時もスクロール位置を保つ', async ({ page }) => {
