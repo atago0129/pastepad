@@ -1,0 +1,75 @@
+:root {
+  color-scheme: light dark;
+  --paper: #fff;
+  --surface: #f0f2f7;
+  --ink: #191b2d;
+  --muted: #646b7d;
+  --line-color: #e3e5ef;
+  --accent: #5543d7;
+  --selection: #7161ff42;
+  --warning: #c92a35;
+  --top: 0px;
+  --height: 100dvh;
+  font: 16px -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Hiragino Sans", sans-serif;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  background: var(--surface);
+  color: var(--ink);
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #17181e; --surface: #252731; --ink: #fafaff; --muted: #adb0bf;
+    --line-color: #393b48; --accent: #b3aaff; --selection: #9686ff66; --warning: #ff858b }
+}
+* { box-sizing: border-box }
+body { margin: 0; overflow: hidden; overscroll-behavior: none }
+.workspace {
+  display: flex; flex-direction: column; position: fixed; top: var(--top); inset-inline: 0;
+  width: 100%; max-width: 850px; height: var(--height); margin: auto; background: var(--paper);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.workspace.keys { background: var(--surface) }
+header { display: flex; align-items: center; padding: 6px 6px 0 16px; background: var(--paper) }
+h1 { font-size: 21px; letter-spacing: -.8px; font-weight: 750; margin: 0; flex: 1; gap: 8px; display: flex; align-items: center }
+h1 span { width: 29px; height: 29px; display: grid; place-items: center; background: #5945df; color: white; border-radius: 9px }
+h1 svg { width: 20px }
+button, input, textarea { font: inherit; margin: 0; color: inherit }
+button {
+  display: flex; align-items: center; justify-content: center; gap: 6px; flex-shrink: 0;
+  min-width: 44px; min-height: 44px; border-radius: 12px; background: transparent;
+  cursor: pointer; border: 0; color: var(--accent); font-size: 15px; font-weight: 550;
+  touch-action: manipulation; user-select: none; -webkit-user-select: none;
+}
+button svg { flex-shrink: 0; stroke-width: 1.85 }
+button:disabled { cursor: default; opacity: .38; filter: grayscale(.65) }
+button:enabled:active { transform: scale(.94); background-color: var(--selection) }
+button[aria-pressed=true] { color: var(--accent); outline: 2px solid; outline-offset: -2px; background: var(--selection); font-weight: bold }
+button.primary { background: #5842d9; color: white }
+button.primary:enabled:active { background: #4532bf }
+input:not([type=checkbox],[type=range]), dialog textarea {
+  padding: 8px 10px; border: 1px solid var(--line-color); border-radius: 10px;
+  min-height: 44px; color: var(--ink); background: var(--paper);
+}
+input { accent-color: var(--accent) }
+input[type=checkbox] { width: 22px; height: 22px }
+.stats {
+  display: flex; align-items: center; font-variant-numeric: tabular-nums;
+  padding: 5px 14px; gap: 12px; color: var(--muted); border-top: 1px solid var(--line-color);
+  font-size: 12px; background: var(--paper); flex-wrap: wrap; row-gap: 0;
+}
+.stats span:last-child { margin-left: auto; display: flex; gap: 3px; align-items: center }
+.stats svg { width: 14px; height: 16px }
+.danger { color: var(--warning) }
+.toast:not(:empty) {
+  position: absolute; top: max(8px,env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+  background: var(--ink); color: var(--paper); font-size: 14px; border-radius: 18px; padding: 10px 16px;
+  width: max-content; max-width: 94%; pointer-events: none; box-shadow: 0 3px 16px #0002;
+}
+@media (max-width: 360px) {
+  header { padding-left: 10px }
+  h1 { font-size: 19px; gap: 5px }
+  .stats { font-size: 11px; padding-inline: 8px; gap: 6px }
+}
+.compact .workspace { padding-bottom: 0 }
+.compact .workspace:is(.keys,.search) > :is(header,nav), .short .workspace > :is(header,nav) { display: none }
+.compact .tools { padding-block: 2px }
+.compact .stats { padding-block: 2px }
