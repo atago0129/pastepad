@@ -353,7 +353,9 @@ test('サブパス、CSP、入力やコピーによる送信・自動読み取�
   const failures: string[] = []
   page.on('request', r=>requests.push(r.url()))
   page.on('response',r=>{ if (!r.ok() && r.status()!==304) failures.push(r.url()) })
-  await page.reload()
+  // Include the worker's initial installation and update check in the static load.
+  await page.reload({ waitUntil: 'networkidle' })
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller)
   expect(requests.length).toBeGreaterThanOrEqual(3)
   expect(requests.every(url=>url.startsWith(page.url()))).toBe(true)
   expect(failures).toEqual([])

@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "pastepad",
+  "short_name": "pastepad",
+  "description": "文章の必要な部分を選んでコピーできる、スマホ向けのメモ帳",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#5945df",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
