@@ -151,12 +151,25 @@ function dismiss() {
   field.value?.blur()
   nextTick(sync)
 }
+function fitKeyboardLine() {
+  const el = field.value
+  if (!el || document.activeElement !== el || composing.value || el.value !== props.note.text) return
+  // A tap can move the native caret before selectionchange reaches Vue.
+  const point = layout.value?.point(read().focus)
+  if (!point || !mirror.value) return
+  // The mirror's text starts below the same top padding as the textarea.
+  const bottom = mirror.value.offsetTop + point.y + lineHeight.value
+  if (bottom > el.scrollTop + el.clientHeight) {
+    el.scrollTop = bottom - el.clientHeight
+    scroll()
+  }
+}
 function showKeyboard() {
   if (composing.value) return
   // Keep focus inside the user's tap handler so iOS can open its keyboard.
   field.value?.focus({ preventScroll: true })
   sync()
-  reveal()
+  nextTick(fitKeyboardLine)
 }
 defineExpose({ dismiss, showKeyboard, vertical, resetColumn, reveal, sync })
 watch(() => [props.note, props.note.text, props.note.anchor, props.note.focus], sync, { flush: 'post' })
@@ -165,10 +178,14 @@ watch(() => [props.settings.size, props.settings.mono], () => size.value++, { fl
 let observer: ResizeObserver
 onMounted(() => {
   sync()
+  let previousHeight = field.value!.clientHeight
   observer = new ResizeObserver(() => {
+    const height = field.value!.clientHeight
     size.value++
     resetColumn()
     if (props.keys) reveal()
+    else if (height < previousHeight) fitKeyboardLine()
+    previousHeight = height
   })
   observer.observe(field.value!)
   document.addEventListener('selectionchange', readSelection)
