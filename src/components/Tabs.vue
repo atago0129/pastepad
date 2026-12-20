@@ -27,8 +27,9 @@ watch(() => [props.active, props.notes, props.notes.find(n => n.id === props.act
 <style scoped>
 nav, .list, .tab { display: flex }
 nav { padding: 0 8px; background: var(--paper); border-bottom: 1px solid var(--line-color) }
-.list { overflow-x: auto; scrollbar-width: none; flex: 1; gap: 4px }
-.tab { position: relative; flex: none }
+.list { overflow-x: auto; scrollbar-width: none; flex: 1 }
+/* Include a small inset in the scroll target for fractional tab widths. */
+.tab { position: relative; flex: none; padding-inline: 2px }
 .tab button:first-child { color: var(--muted); padding: 0 12px; font-size: 14px; max-width: 180px }
 span { text-overflow: ellipsis; overflow: hidden; white-space: nowrap }
 .tab svg { width: 16px }
