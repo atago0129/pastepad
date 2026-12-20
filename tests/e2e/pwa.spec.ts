@@ -1,4 +1,7 @@
 import { expect, test } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+
+const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
 
 test('ホーム画面からの起動先、アイコン、配信範囲', async ({ page, request, baseURL }) => {
   await page.goto('./')
@@ -41,6 +44,8 @@ test('オフラインでの再起動、編集、保存、アプリ専用キャ�
 
   await page.goto('./')
   await page.getByRole('button',{name:'設定'}).tap()
+  await expect(page.getByText('アプリのバージョン')).toBeVisible()
+  await expect(page.getByRole('definition')).toHaveText(version)
   await expect(page.getByText('オフラインで利用できます。')).toBeVisible({ timeout: 10000 })
   await page.getByRole('button',{name:'閉じる',exact:true}).tap()
   await page.waitForFunction(() => !!navigator.serviceWorker.controller)
@@ -64,6 +69,8 @@ test('オフラインでの再起動、編集、保存、アプリ専用キャ�
   await expect(offline.locator('.stats')).toContainText('保存済み')
   await offline.reload()
   await expect(offline.getByLabel('メモ本文')).toHaveValue(memo + '追記')
+  await offline.getByRole('button',{name:'設定'}).tap()
+  await expect(offline.getByRole('definition')).toHaveText(version)
 
   const cache = await offline.evaluate(async key => {
     const names = await caches.keys()
