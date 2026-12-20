@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Move, ClipboardCopy, KeyboardOff } from '@lucide/vue'
-defineProps<{ keys: boolean; block: boolean; copy: boolean; empty: boolean; composing: boolean }>()
-defineEmits<{ line: []; block: []; all: []; copy: []; toggle: []; dismiss: [] }>()
+import { Move, ClipboardCopy, Keyboard, KeyboardOff } from '@lucide/vue'
+defineProps<{ keys: boolean; block: boolean; copy: boolean; empty: boolean; composing: boolean; focused: boolean }>()
+defineEmits<{ line: []; block: []; all: []; copy: []; toggle: []; keyboard: [] }>()
 </script>
 <template>
   <div class="tools" role="toolbar" aria-label="編集操作" @mousedown.prevent>
@@ -12,7 +12,9 @@ defineEmits<{ line: []; block: []; all: []; copy: []; toggle: []; dismiss: [] }>
     </div>
     <button class="primary" aria-label="コピー" :disabled="!copy || composing" @click="$emit('copy')"><ClipboardCopy /></button>
     <button aria-label="バーチャルキー" :aria-pressed="keys" :disabled="composing" @click="$emit('toggle')"><Move /></button>
-    <button aria-label="キーボードを閉じる" @click="$emit('dismiss')"><KeyboardOff /></button>
+    <button :aria-label="focused ? 'キーボードを閉じる' : '標準キーボードを表示'" @click="$emit('keyboard')">
+      <KeyboardOff v-if="focused" /><Keyboard v-else />
+    </button>
   </div>
 </template>
 <style scoped>

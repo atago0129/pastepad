@@ -5,16 +5,22 @@ import type { State, Note } from '../core/state'
 import LibraryPanel from './LibraryPanel.vue'
 import SettingsPanel from './SettingsPanel.vue'
 
-const props = defineProps<{ state: State; note: Note; settings: boolean; index: number }>()
+const props = defineProps<{ state: State; note: Note; kind: 'menu' | 'settings' | 'rename'; index: number }>()
 const emit = defineEmits<{
   close: []; search: []; clear: []; erase: []; copy: [text: string]; insert: [text: string]
   remove: []; reorder: [delta: number]
 }>()
-const panel = ref(props.settings ? '設定' : 'その他の操作')
+const titles = { menu: 'その他の操作', settings: '設定', rename: 'タブ名を変更' }
+const panel = ref<string>(titles[props.kind])
 const name = ref(props.note.name)
+const nameInput = ref<HTMLInputElement>()
 const dialog = ref<HTMLDialogElement>()
-onMounted(() => dialog.value?.showModal())
+onMounted(() => {
+  dialog.value?.showModal()
+  nameInput.value?.select()
+})
 function rename() {
+  if (!name.value.trim()) return
   props.note.name = name.value.trim()
   emit('close')
 }
@@ -32,12 +38,21 @@ function rename() {
           <button @click="panel='メモの管理'"><Files />メモの管理</button>
           <button class="danger" :disabled="!note.text" @click="emit('clear')"><Eraser />本文クリア</button>
         </template>
-        <template v-else-if="panel === 'メモの管理'">
-          <label>メモ名<input v-model="name" @keydown.enter="!$event.isComposing && name.trim() && rename()" /></label>
-          <button :disabled="!name.trim()" @click="rename">名称変更</button>
-          <button :disabled="!index" @click="emit('reorder',-1)"><ArrowLeft />左へ移動</button>
-          <button :disabled="index === state.notes.length-1" @click="emit('reorder',1)"><ArrowRight />右へ移動</button>
-          <button class="danger" @click="emit('remove')"><Trash2 />メモを削除</button>
+        <template v-else-if="panel === 'メモの管理' || kind === 'rename'">
+          <label>{{ kind === 'rename' ? 'タブ名' : 'メモ名' }}
+            <input ref="nameInput" v-model="name" :autofocus="kind === 'rename'" autocomplete="off"
+              enterkeyhint="done" @keydown.enter="!$event.isComposing && $event.keyCode !== 229 && rename()" />
+          </label>
+          <div v-if="kind === 'rename'" class="rename-actions">
+            <button @click="emit('close')">キャンセル</button>
+            <button class="primary" :disabled="!name.trim()" @click="rename">保存</button>
+          </div>
+          <template v-else>
+            <button :disabled="!name.trim()" @click="rename">名称変更</button>
+            <button :disabled="!index" @click="emit('reorder',-1)"><ArrowLeft />左へ移動</button>
+            <button :disabled="index === state.notes.length-1" @click="emit('reorder',1)"><ArrowRight />右へ移動</button>
+            <button class="danger" @click="emit('remove')"><Trash2 />メモを削除</button>
+          </template>
         </template>
         <LibraryPanel v-else :state="state" :snippets="panel==='定型文'" @copy="emit('copy',$event)" @insert="emit('insert',$event)" />
       </section>
@@ -52,6 +67,9 @@ dialog::backdrop { background: #10152c60 }
 header { position: sticky; top: 0; z-index: 1; padding: 6px 0; border-bottom: 1px solid var(--line-color) }
 h2 { flex: 1; font-size: 18px; margin: 0 }
 section { padding-top: 8px }
+label input { min-width: 0; flex: 1 }
+.rename-actions { display: flex; gap: 8px; margin-top: 8px }
+.rename-actions button { flex: 1 }
 section :deep(button) { font-size: 15px }
 section > :deep(button) { justify-content: flex-start; width: 100%; gap: 14px; min-height: 50px }
 section :deep(label) { display: flex; align-items: center; justify-content: space-between; min-height: 52px; gap: 8px }

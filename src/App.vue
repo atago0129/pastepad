@@ -20,8 +20,10 @@ const { note, state, current, status, index } = tabs
 const { stats, ranges, block, range, offsets, extending, line, select, navigate, exchange } = useSelection(note)
 const editor = ref<InstanceType<typeof Editor>>()
 const keys = ref(false)
+const focused = ref(false)
 const composing = ref(false)
-const sheet = ref<'menu' | 'settings'>()
+type SheetKind = 'menu' | 'settings' | 'rename'
+const sheet = ref<SheetKind>()
 const search = ref(false)
 const selected = computed(() => range.value.start !== range.value.end)
 const copyRange = computed(() => selected.value ? range.value : block.value)
@@ -70,7 +72,11 @@ function toggle() {
   keys.value = !keys.value
   if (keys.value) editor.value?.reveal()
 }
-function open(kind: 'menu' | 'settings') {
+function toggleKeyboard() {
+  if (focused.value) editor.value?.dismiss()
+  else editor.value?.showKeyboard()
+}
+function open(kind: SheetKind) {
   editor.value?.dismiss()
   keys.value = false
   sheet.value = kind
@@ -102,9 +108,10 @@ function erase() {
       <button aria-label="その他の操作" :disabled="composing" @click="open('menu')"><Ellipsis /></button>
       <button aria-label="設定" :disabled="composing" @click="open('settings')"><Settings /></button>
     </header>
-    <Tabs :notes="state.notes" :active="state.active" @activate="switchNote" @add="switchNote()" />
+    <Tabs :notes="state.notes" :active="state.active" :composing="composing"
+      @activate="switchNote" @add="switchNote()" @rename="open('rename')" />
     <SearchPanel v-if="search" :note="note" @edit="change" @select="choose" @close="search = false" />
-    <Editor ref="editor" :note="note" :settings="state.settings" :blocks="ranges" :offsets="offsets" :keys="keys"
+    <Editor ref="editor" v-model:focused="focused" :note="note" :settings="state.settings" :blocks="ranges" :offsets="offsets" :keys="keys"
       @input="(value,merge) => { extending = false; tabs.edit(value, merge) }"
       @selection="s => { extending = s.focus !== s.anchor; Object.assign(note,s) }"
       @scroll="note.scroll = $event" @typing="keys = false" @composing="composing=$event; tabs.invalidate()"
@@ -116,13 +123,13 @@ function erase() {
         <TriangleAlert v-if="error" /><Check v-else-if="status==='保存済み'" />{{ status }}
       </span>
     </div>
-    <Toolbar :empty="!note.text" :keys="keys" :block="!!block" :copy="!!copyRange" :composing="composing"
+    <Toolbar :empty="!note.text" :keys="keys" :block="!!block" :copy="!!copyRange" :composing="composing" :focused="focused"
       @line="choose(line)" @block="choose(block)" @all="choose({start:0,end:note.text.length})"
-      @copy="copy()" @toggle="toggle" @dismiss="editor?.dismiss(); keys=false" />
+      @copy="copy()" @toggle="toggle" @keyboard="toggleKeyboard" />
     <VirtualKeys v-if="keys" :key="note.id" :selected="selected" :extending="extending" :backward="note.focus < note.anchor" :copy="!!copyRange"
       @extend="extending=!extending" @swap="swap" @move="move" @copy="copy()"
       @cut="perform('切り取り')" @paste="perform('ペースト')" />
-    <Sheet v-if="sheet" :settings="sheet==='settings'" :note="note" :state="state" :index="index"
+    <Sheet v-if="sheet" :kind="sheet" :note="note" :state="state" :index="index"
       @close="sheet=undefined" @search="sheet=undefined; search=true"
       @clear="change({text:'', ...caret(0), scroll:0}); sheet=undefined"
       @copy="perform('コピー',$event); sheet=undefined" @insert="insert" @erase="erase"

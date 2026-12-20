@@ -15,7 +15,7 @@ const emit = defineEmits<{
 }>()
 const field = ref<HTMLTextAreaElement>()
 const mirror = ref<HTMLDivElement>()
-const focused = ref(false)
+const focused = defineModel<boolean>('focused', { required: true })
 const composing = ref(false)
 const lineHeight = computed(() => Math.round(props.settings.size * 1.65))
 const size = ref(0)
@@ -151,7 +151,14 @@ function dismiss() {
   field.value?.blur()
   nextTick(sync)
 }
-defineExpose({ dismiss, vertical, resetColumn, reveal, sync })
+function showKeyboard() {
+  if (composing.value) return
+  // Keep focus inside the user's tap handler so iOS can open its keyboard.
+  field.value?.focus({ preventScroll: true })
+  sync()
+  reveal()
+}
+defineExpose({ dismiss, showKeyboard, vertical, resetColumn, reveal, sync })
 watch(() => [props.note, props.note.text, props.note.anchor, props.note.focus], sync, { flush: 'post' })
 watch(() => props.note, resetColumn)
 watch(() => [props.settings.size, props.settings.mono], () => size.value++, { flush: 'post' })
