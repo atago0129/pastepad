@@ -27,8 +27,9 @@ if (base && !/^0+$/.test(base)) {
     expect(base).toMatch(/^[0-9a-f]{40}$/)
     const previous = JSON.parse(execFileSync('git', ['show', base + ':package.json'], { encoding: 'utf8' }))
     expect(releases, '比較元のバージョンを更新履歴に残してください').toContain(previous.version)
+    // Dependency-only updates keep the app version, regardless of who proposed them.
     const files = execFileSync('git', ['diff', '--name-only', base, '--',
-      'src', 'public', 'index.html', 'vite.config.ts', 'pnpm-lock.yaml'], { encoding: 'utf8' })
+      'src', 'public', 'index.html', 'vite.config.ts'], { encoding: 'utf8' })
     if (files) {
       expect(version, 'package.json の version と CHANGELOG.md を更新してください').not.toBe(previous.version)
     }

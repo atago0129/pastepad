@@ -90,6 +90,20 @@ mise exec -- pnpm run dev
 
 シェルでmiseを有効化している場合は `mise exec --` を省略できます。`pnpm-workspace.yaml` の [minimumReleaseAge](https://pnpm.io/10.x/settings#minimumreleaseage) は10080分（7日）です。依存関係の更新時もこの設定を維持し、`pnpm-lock.yaml` を含めます。
 
+### Renovateによる依存関係の更新
+
+[Renovate GitHub App](https://github.com/apps/renovate) を **Install** または **Configure** から開き、対象リポジトリに `atago0129/pastepad` を追加します。初めて導入するときは **Only select repositories** でこのリポジトリだけを選べます。すでにアクセスを許可している場合は追加作業は不要です。mainの [renovate.json](renovate.json) を使うため、設定を作成するためのPRは不要です。[導入手順](https://docs.renovatebot.com/getting-started/installing-onboarding/)も参照してください。
+
+更新候補と保留中の項目は [IssuesのDependency Dashboard](https://github.com/atago0129/pastepad/issues?q=is%3Aissue%20is%3Aopen%20%22Dependency%20Dashboard%22%20in%3Atitle) で確認できます。自動マージは無効です。各PRの差分とCI結果を確認してマージすると、通常のmainへのpushと同じ手順で公開されます。
+
+| 対象 | 更新方法 |
+| --- | --- |
+| `package.json` と `pnpm-lock.yaml` | マイナー・パッチ更新は実行時依存と開発用依存に分けてまとめます。メジャー更新は別PRで確認します。ロックファイルは月初にも見直します。 |
+| `mise.toml` | Node.jsとpnpmのバージョンを更新します。Node.jsはLTSを使用し、マージ後はローカルで `mise install` を実行します。 |
+| `.github/workflows/` | ワークフロー内のGitHub Actionsの参照を更新します。 |
+
+通常の更新には[公開後7日間の待機期間](https://docs.renovatebot.com/key-concepts/minimum-release-age/)を設けます。Renovateの設定にある `npm` は [pnpmにも対応するマネージャーの識別子](https://docs.renovatebot.com/modules/manager/npm/) です。ロックファイルの生成にはpnpmを使い、`pnpm-workspace.yaml` の待機期間も維持します。
+
 ### 検証
 
 ```sh
@@ -118,7 +132,7 @@ Vue 3の単一ファイルコンポーネントは `src/components/`、状態管
 | 互換性のある機能追加 | マイナー | 1.2.3 → 1.3.0 |
 | 互換性のある不具合修正 | パッチ | 1.2.3 → 1.2.4 |
 
-アプリを変更する場合は、同じPRまたはpushで `package.json` を更新し、[CHANGELOG.md](CHANGELOG.md) の先頭に新しい版と変更点を追記します。ドキュメントやテストだけの変更では番号を維持できます。CIでは形式と更新履歴の整合性を検査し、PRとpushでは比較元の版からの更新も確認します。手動の再実行では同じ版を再配信できます。
+アプリを変更する場合は、同じPRまたはpushで `package.json` を更新し、[CHANGELOG.md](CHANGELOG.md) の先頭に新しい版と変更点を追記します。依存関係やロックファイル、ドキュメント、テストだけの変更では番号を維持できます。依存更新と一緒に `src/`、`public/`、`index.html`、`vite.config.ts` のいずれかを変更する場合は、版と履歴の更新が必要です。CIでは形式と更新履歴の整合性を検査し、PRとpushでは比較元の版からの更新も確認します。手動の再実行では同じ版を再配信できます。
 
 ## GitHub Pages
 

@@ -1,6 +1,15 @@
 import { readFileSync } from 'node:fs'
 import { parse } from 'yaml'
 import { expect, it } from 'vitest'
+import renovate from '../../renovate.json'
+
+it('Renovate と pnpm の待機期間が一致し、依存更新は手動でマージする', () => {
+  const minutes = parse(readFileSync('pnpm-workspace.yaml', 'utf8')).minimumReleaseAge
+  expect(renovate.minimumReleaseAge).toBe(`${minutes / (24 * 60)} days`)
+  expect(renovate.minimumReleaseAgePackageManagerSync).toBe(true)
+  expect(renovate.internalChecksFilter).toBe('strict')
+  expect(renovate.automerge).toBe(false)
+})
 
 it('CI は mise でツールを用意し、pnpm のキャッシュと7日間の待機設定を使う', () => {
   const workflow = parse(readFileSync('.github/workflows/deploy.yml', 'utf8'))
